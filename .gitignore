@@ -1,0 +1,43 @@
+# --- Secrets: never commit ---
+# Email addresses, app passwords and API keys live only in .env.
+.env
+.env.*
+*.env
+!.env.example
+# Spotify login token
+.spotify_token
+.cache
+.cache-*
+# People's email addresses
+contacts.json
+
+# --- Personal data / local memory ---
+# Audio recordings (mic tests, generated speech)
+*.wav
+*.mp3
+# Local databases and memory stores
+*.db
+*.sqlite
+*.sqlite3
+memory.json
+chroma/
+# Jarvis log files (may contain email subjects and addresses)
+logs/
+*.log
+
+# --- Environments and generated files ---
+.venv/
+venv/
+env/
+node_modules/
+__pycache__/
+*.pyc
+# Offline wake-word model (downloaded separately, ~40 MB)
+models/
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
