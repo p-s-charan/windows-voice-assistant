@@ -41,6 +41,8 @@ def _bool(name: str, default: bool) -> bool:
 class Settings:
     # Assistant
     hotkey: str = os.getenv("HOTKEY", "ctrl+space")
+    # Turns the microphone on/off (wake word and mic button). Off = Jarvis can't hear anything.
+    mic_hotkey: str = os.getenv("MIC_HOTKEY", "ctrl+alt+shift+m")
     # If True the hotkey is swallowed and never reaches the app you are in.
     suppress_hotkey: bool = _bool("SUPPRESS_HOTKEY", False)
     # Open the window once at startup, so you can see it is running.

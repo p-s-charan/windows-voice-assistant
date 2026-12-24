@@ -24,6 +24,7 @@ import vosk
 
 import config
 import mic
+import mic_switch
 
 vosk.SetLogLevel(-1)  # keep the console quiet
 
@@ -81,7 +82,8 @@ class WakeWordListener:
 
     @property
     def paused(self) -> bool:
-        return self._pause_count > 0
+        # The microphone switch (Ctrl+Alt+Shift+M / tray icon) counts as a pause: the mic is closed.
+        return self._pause_count > 0 or not mic_switch.is_on()
 
     def stop(self) -> None:
         self._stop.set()
@@ -101,7 +103,8 @@ class WakeWordListener:
             self.ready.set()
             return
         audio = pyaudio.PyAudio()
-        print(f'[wake] Listening for "{self.word.capitalize()}" (offline).')
+        print(f'[wake] Listening for "{self.word.capitalize()}" (offline).' if mic_switch.is_on() else
+              "[wake] Microphone is switched OFF (Ctrl+Alt+Shift+M or the tray icon turns it on).")
         self.ready.set()
         while not self._stop.is_set():
             if self.paused:
@@ -142,6 +145,8 @@ class WakeWordListener:
         try:
             while not self._stop.is_set() and not self.paused:
                 data = stream.read(CHUNK, exception_on_overflow=False)
+                if not mic_switch.is_on():
+                    break  # switched off mid-sentence: drop what we heard and close the mic
                 utterance.append(data)
                 level = audioop.rms(data, 2)
                 self._watch_silence(level)

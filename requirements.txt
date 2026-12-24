@@ -8,4 +8,5 @@ psutil>=5.9
 spotipy>=2.24
 pywinauto>=0.6.9
 pillow>=10
+pystray>=0.19
 vosk>=0.3.45

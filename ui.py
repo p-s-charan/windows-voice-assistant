@@ -13,6 +13,7 @@ from tkinter import messagebox
 from typing import Callable
 
 import hud
+import mic_switch
 
 # Colours (dark sci-fi theme: deep navy, neon cyan)
 BORDER = "#0f4c5c"
@@ -87,6 +88,8 @@ class CommandWindow:
         self.mic.pack(side="right", padx=(10, 0))
         self._draw_mic(MUTED, FIELD)
         self.mic.bind("<Button-1>", lambda e: self._mic_clicked())
+        self.mic.bind("<Button-3>", lambda e: mic_switch.toggle())  # right-click: microphone on/off
+        mic_switch.watch(lambda on: self.post(self._mic_switched, on))
         self.mic.bind("<Enter>", lambda e: self._mic_hover(True))
         self.mic.bind("<Leave>", lambda e: self._mic_hover(False))
 
@@ -246,6 +249,10 @@ class CommandWindow:
     def _mic_clicked(self) -> None:
         if self.busy:
             return
+        if not mic_switch.is_on():
+            self.status.config(text="Microphone is OFF  ·  right-click the mic or press Ctrl+Alt+Shift+M to turn it on"
+                                    "  ·  typing still works", fg=RED)
+            return
         self.busy = True
         self.set_state("listening")
         self.on_mic()
@@ -284,10 +291,20 @@ class CommandWindow:
             self.entry.delete(0, "end")
             self._update_placeholder()
             self.entry.focus_set()
+        if state == "idle" and not message and not mic_switch.is_on():
+            self.status.config(text="Microphone OFF  ·  Enter to send  ·  Ctrl+Alt+Shift+M turns the mic on")
         self._pulse_on = state == "listening"
         if self._pulse_on:
             self._pulse(True)
         else:
+            self._draw_mic(MUTED, FIELD)
+
+    def _mic_switched(self, on: bool) -> None:
+        if not self.busy:
+            self.status.config(text="Microphone ON  ·  say the name or click the mic" if on else
+                               "Microphone OFF  ·  Jarvis won't listen  ·  Ctrl+Alt+Shift+M turns it back on",
+                               fg=GREEN if on else RED)
+        if not self._pulse_on:
             self._draw_mic(MUTED, FIELD)
 
     def show_reply(self, text: str) -> None:
@@ -496,6 +513,8 @@ class CommandWindow:
         c.create_arc(cx - 8, cy - 7, cx + 8, cy + 8, start=180, extent=180, style="arc", outline=icon, width=2)
         c.create_line(cx, cy + 8, cx, cy + 12, fill=icon, width=2)
         c.create_line(cx - 5, cy + 12, cx + 5, cy + 12, fill=icon, width=2)
+        if not mic_switch.is_on():  # microphone switched off: red slash across the icon
+            c.create_line(cx - 11, cy - 11, cx + 11, cy + 11, fill=RED, width=3)
         c.scale("all", 0, 0, self.scale, self.scale)
 
     def _mic_hover(self, inside: bool) -> None:

@@ -110,6 +110,22 @@ audio only goes to Groq Whisper after Jarvis hears its name. It pauses while Jar
 speaking. Settings in `.env`: `WAKE_WORD_ENABLED=false` turns it off; `WAKE_WORD_CONFIDENCE`
 (0.5-0.95) is higher for fewer false starts.
 
+## Microphone on/off switch
+
+Turn the microphone off when you don't want Jarvis listening. While it's off, Jarvis lets go of
+the mic completely (the Windows mic indicator goes away). Saying "Jarvis" does nothing, and the
+mic button won't record. Typing in the popup still works.
+
+- **Ctrl+Alt+Shift+M** turns it off and on (change it with `MIC_HOTKEY` in `.env`).
+- **The tray icon** sits by the clock: cyan means listening, red with a slash means off.
+  Left-click it to switch, or right-click it for Microphone on, Open Jarvis or Quit Jarvis.
+- **Right-click the mic button** in the popup.
+- **Say "Jarvis, turn off the microphone"** (or "stop listening"). It can't hear you while it's
+  off, so turn it back on with the key or the tray icon.
+
+Jarvis remembers your choice after a restart, in `jarvis_state.json`, which is never pushed to
+GitHub.
+
 ## Files
 
 | File | What it does |

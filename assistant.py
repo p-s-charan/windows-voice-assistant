@@ -24,6 +24,8 @@ import screen_tools
 import voice
 import location
 import wake
+import mic_switch
+import tray
 from ui import CommandWindow
 from voice import listen, speak
 
@@ -308,6 +310,9 @@ class Assistant:
 
 
 CANCEL_WORDS = ("stop", "cancel", "never mind", "nevermind")
+MIC_OFF_PHRASE = re.compile(r"\b(turn|switch|shut) (off|down) (the |your )?(mic|microphone|listening)\b"
+                            r"|\b(mute|disable) (the |your )?(mic|microphone)\b|\bmute yourself\b"
+                            r"|\bstop listening\b", re.I)
 
 
 def _already_running() -> bool:
@@ -361,6 +366,10 @@ def main() -> None:
                     ui.post(ui.set_text, command)
                     ui.post(ui.set_state, "thinking")
                 elif kind == "mic":
+                    if not mic_switch.is_on():
+                        ui.post(ui.set_state, "error", "Microphone is OFF. Press Ctrl+Alt+Shift+M (or use the tray "
+                                "icon) to turn it on, or just type.")
+                        continue
                     listener.wait_released()
                     command = listen()
                     if not command:
@@ -369,6 +378,11 @@ def main() -> None:
                         continue
                     ui.post(ui.set_text, command)
                     ui.post(ui.set_state, "thinking")
+                if MIC_OFF_PHRASE.search(command) and len(command.split()) <= 8:
+                    mic_switch.set_on(False)
+                    ui.post(ui.set_state, "done", "Microphone OFF  ·  press Ctrl+Alt+Shift+M or use the tray icon to turn it on")
+                    speak("Microphone off. Press Control Alt Shift M when you need me again.")
+                    continue
                 if command.strip().lower() in CANCEL_WORDS:
                     ui.post(ui.set_state, "idle")
                     continue
@@ -391,6 +405,7 @@ def main() -> None:
     hotkeys = GlobalHotkeys()
     hotkeys.add(settings.hotkey, on_hotkey)
     hotkeys.add("ctrl+alt+shift+q", lambda: ui.post(ui.quit))
+    hotkeys.add(settings.mic_hotkey, lambda: mic_switch.toggle())  # microphone on/off switch
     failed = hotkeys.start()
     if settings.hotkey in failed:
         # Another program owns this combination; fall back to a keyboard hook, which sees keys first
@@ -398,13 +413,19 @@ def main() -> None:
         print(f"[hotkey] Windows says another program already uses {settings.hotkey}. "
               "Using a keyboard hook instead; if it still doesn't open, pick another HOTKEY in .env.")
         keyboard.add_hotkey(settings.hotkey, on_hotkey, suppress=settings.suppress_hotkey)
+    for name in failed:
+        if name != settings.hotkey:
+            print(f"[hotkey] Another program already uses {name}, so it won't work. "
+                  + ("Pick another MIC_HOTKEY in .env (or use the tray icon)." if name == settings.mic_hotkey else ""))
     signal.signal(signal.SIGINT, lambda *_: ui.post(ui.quit))  # Ctrl+C in the console
 
     if wake.enabled():
         listener.start()
+    tray.start(settings.assistant_name, open_window=lambda: ui.post(ui.show), quit_app=lambda: ui.post(ui.quit))
     location.warm_up()  # Windows location, if it's on, for local questions
     print(f"{settings.assistant_name} is running. Press {settings.hotkey.upper()} to open it"
           + (f' or say "{settings.assistant_name}"' if wake.enabled() else "")
+          + f", {settings.mic_hotkey.upper()} to switch the microphone on/off"
           + ", Ctrl+Alt+Shift+Q (or Ctrl+C here) to quit.")
     if settings.show_on_start:
         ui.post(ui.show)
